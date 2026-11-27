@@ -23,6 +23,102 @@
   </script>
   <style>
     /* ==========================================================================
+       TRANSICIÓN DE FONDOS — efecto "estrellas apareciendo"
+       Usa mix-blend-mode: screen para que solo los píxeles brillantes
+       (estrellas) se sumen gradualmente sobre la oscuridad del fondo base.
+       El negro es "transparente" en screen → las estrellas se encienden
+       poco a poco en vez de hacer un corte entre imágenes.
+       ========================================================================== */
+    /*
+     ╔═══════════════════════════════════════════════════════════════════════╗
+     ║  PARÁMETROS DE VELOCIDAD DE LOS FONDOS                             ║
+     ║                                                                     ║
+     ║  --bg-speed-0to1 → Duración de la transición fondo0 → fondo1       ║
+     ║                    (cuánto tardan en aparecer las primeras estrellas)║
+     ║                    Valor actual: 1.2s                               ║
+     ║                                                                     ║
+     ║  --bg-speed-1to2 → Duración de la transición fondo1 → fondo2       ║
+     ║                    (cuánto tardan en sumarse las demás estrellas)    ║
+     ║                    Valor actual: 1.7s                               ║
+     ║                                                                     ║
+     ║  → Más lento: sube el valor (ej: 2s, 3s)                           ║
+     ║  → Más rápido: baja el valor (ej: 0.8s, 0.5s)                      ║
+     ║                                                                     ║
+     ║  fondo2 empieza cuando fondo1 lleva ~50%, así se solapan suave.     ║
+     ║  Duración total visible ≈ --bg-speed-0to1/2 + --bg-speed-1to2      ║
+     ║                         ≈ 0.6 + 1.7 = 2.3s                         ║
+     ╚═══════════════════════════════════════════════════════════════════════╝
+    */
+    :root {
+      --bg-speed-0to1: 1.2s;   /* Transición fondo0 → fondo1 (primeras estrellas) */
+      --bg-speed-1to2: 1.7s;   /* Transición fondo1 → fondo2 (resto de estrellas) */
+    }
+
+    /* Contenedor: isolation: isolate crea contexto de apilamiento propio
+       para que el screen blend solo mezcle entre las capas de fondo,
+       sin afectar al resto de la página */
+    .bg-container {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      isolation: isolate;
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    /* fondo0: base oscura, se queda visible TODO el tiempo.
+       Las estrellas de fondo1 y fondo2 se "suman" encima con screen. */
+    .bg-layer-0 {
+      background-image: url('img/fondo0.webp');
+      /* Sin animación: siempre visible como base oscura */
+    }
+
+    /* fondo1: sus estrellas se encienden gradualmente sobre fondo0
+       Empieza inmediatamente, dura --bg-speed-0to1 */
+    .bg-layer-1 {
+      background-image: url('img/fondo1.webp');
+      mix-blend-mode: screen;
+      opacity: 0;
+      animation: bgStarsAppear var(--bg-speed-0to1) ease-in forwards;
+    }
+
+    /* fondo2: sus estrellas se suman después.
+       Empieza cuando fondo1 lleva la mitad (delay = speed-0to1 × 0.5),
+       dura --bg-speed-1to2 */
+    .bg-layer-2 {
+      background-image: url('img/fondo2.webp');
+      mix-blend-mode: screen;
+      opacity: 0;
+      animation: bgStarsAppear var(--bg-speed-1to2) ease-in forwards;
+      animation-delay: calc(var(--bg-speed-0to1) * 0.5);
+    }
+
+    /* Keyframe compartido: rampa suave de 0 → 1 */
+    @keyframes bgStarsAppear {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* Si hay traducción activa, saltamos la transición y mostramos todo directo */
+    html.translated .bg-layer-0 {
+      opacity: 1;
+    }
+    html.translated .bg-layer-1 {
+      animation: none;
+      opacity: 1;
+    }
+    html.translated .bg-layer-2 {
+      animation: none;
+      opacity: 1;
+    }
+
+    /* ==========================================================================
        VARIABLES Y RESET
        ========================================================================== */
     *,
@@ -51,7 +147,7 @@
 
     body {
       font-family: 'DM Sans', sans-serif;
-      background: var(--bg);
+      background: #050508;  /* casi negro, se ve antes de que cargue fondo0 */
       color: var(--text);
       overflow-x: hidden
     }
@@ -1305,6 +1401,15 @@
 </head>
 
 <body>
+
+  <!-- ==========================================================================
+       FONDOS ANIMADOS — efecto "estrellas apareciendo" (screen blend)
+       ========================================================================== -->
+  <div class="bg-container">
+    <div class="bg-layer bg-layer-0"></div>
+    <div class="bg-layer bg-layer-1"></div>
+    <div class="bg-layer bg-layer-2"></div>
+  </div>
 
   <!-- 
   ==========================================================================
